@@ -1,0 +1,587 @@
+:root {
+  --ink: #0b1012;
+  --text: #ffffff;
+  --text-soft: rgb(255 255 255 / 0.78);
+  --glass: rgb(11 16 18 / 0.55);
+  --glass-hover: rgb(11 16 18 / 0.75);
+  --track: rgb(255 255 255 / 0.28);
+  --track-buffer: rgb(255 255 255 / 0.4);
+  --accent: #ff8a5c;
+  --edge: 14px;
+  --bar-height: 78px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  color-scheme: dark;
+}
+
+*,
+*::before {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+.player {
+  position: fixed;
+  inset: 0;
+  color: var(--text);
+  font: 500 13px/1.35 system-ui, sans-serif;
+  user-select: none;
+}
+
+.player[data-idle] {
+  cursor: none;
+}
+
+/* The page's inline styles still sit on the video. Only !important wins over them. */
+.stage > video {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  transform: none !important;
+  translate: none !important;
+  scale: none !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  display: block !important;
+  filter: none !important;
+}
+
+/* We draw controls and text tracks ourselves. */
+.stage > video::-webkit-media-controls,
+.stage > video::-webkit-media-text-track-container {
+  display: none !important;
+}
+
+.caption-canvas,
+.surface {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.caption-canvas {
+  pointer-events: none;
+}
+
+.captions-off .caption-canvas,
+.captions-off .captions {
+  visibility: hidden;
+}
+
+/* ---------- show and hide with activity ---------- */
+
+.shade,
+.center,
+.bar {
+  transition: opacity 160ms var(--ease-out);
+}
+
+.player[data-idle] :is(.shade, .center, .bar) {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: 240ms;
+}
+
+.shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.42) 64px, transparent 150px),
+    rgb(0 0 0 / 0.16);
+}
+
+/* ---------- captions ---------- */
+
+.captions {
+  --size: 1;
+  position: absolute;
+  inset: auto var(--edge) max(4%, 10px);
+  pointer-events: none;
+  text-align: center;
+  font-size: calc(var(--size) * clamp(12px, 2.6vw + 4px, 44px));
+  font-weight: 600;
+  line-height: 1.32;
+  transform: translateY(calc(-1 * var(--bar-height) + 10px));
+  transition: transform 200ms var(--ease-out);
+}
+
+[data-caption-size='small'] .captions {
+  --size: 0.82;
+}
+
+[data-caption-size='large'] .captions {
+  --size: 1.28;
+}
+
+.player[data-idle] .captions {
+  transform: none;
+}
+
+.captions p {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.captions span {
+  padding: 0.06em 0.4em;
+  border-radius: 0.2em;
+  background: rgb(0 0 0 / 0.62);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* ---------- buttons ---------- */
+
+button,
+select {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button {
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 140ms ease;
+}
+
+button:active {
+  transform: scale(0.95);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+  pointer-events: none;
+}
+
+svg.line path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+svg text {
+  font: 700 7px system-ui, sans-serif;
+  text-anchor: middle;
+}
+
+.center {
+  position: absolute;
+  inset: 0 0 calc(var(--bar-height) * 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 5vw, 28px);
+  pointer-events: none;
+}
+
+.round {
+  width: 42px;
+  height: 42px;
+  padding: 9px;
+  border-radius: 50%;
+  background: var(--glass);
+  pointer-events: auto;
+}
+
+.round.main {
+  width: 56px;
+  height: 56px;
+  padding: 13px;
+}
+
+.player[data-idle] .round {
+  pointer-events: none;
+}
+
+.small {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border-radius: 8px;
+}
+
+.small[aria-pressed='false'] {
+  color: var(--text-soft);
+}
+
+.small[aria-pressed='true'] {
+  box-shadow: inset 0 -2px 0 var(--accent);
+  border-radius: 8px 8px 2px 2px;
+}
+
+@media (hover: hover) {
+  .round:hover {
+    background: var(--glass-hover);
+  }
+
+  .small:hover,
+  .rate:hover {
+    background: rgb(255 255 255 / 0.16);
+  }
+
+  .skip:hover {
+    background: #ffe7dd;
+  }
+}
+
+/* ---------- bottom bar ---------- */
+
+.bar {
+  position: absolute;
+  inset: auto var(--edge) 6px;
+}
+
+.title {
+  margin: 0 0 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title:empty {
+  display: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+}
+
+.gap {
+  flex: 1;
+}
+
+.time {
+  overflow: hidden;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rate {
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 8px;
+  appearance: none;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.rate option {
+  background: var(--ink);
+  color: var(--text);
+}
+
+.volume {
+  width: 64px;
+  height: 20px;
+  margin: 0 2px 0 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+
+.volume::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--text) var(--level, 100%), var(--track) 0);
+}
+
+.volume::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  appearance: none;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+/* ---------- seek bar ---------- */
+
+.scrub {
+  position: relative;
+  height: 18px;
+  container-type: inline-size;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.scrub-track {
+  position: absolute;
+  inset: 7px 0;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--track);
+  transition: transform 140ms var(--ease-out);
+}
+
+.scrub:is(:hover, [data-dragging]) .scrub-track {
+  transform: scaleY(1.5);
+}
+
+.scrub-buffer,
+.scrub-fill {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.scrub-buffer {
+  background: var(--track-buffer);
+}
+
+.scrub-fill {
+  background: var(--accent);
+}
+
+.scrub-thumb {
+  position: absolute;
+  top: 3px;
+  left: -6px;
+  width: 12px;
+  height: 12px;
+}
+
+.scrub-thumb::before {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: scale(0.6);
+  opacity: 0;
+  transition:
+    transform 140ms var(--ease-out),
+    opacity 140ms var(--ease-out);
+}
+
+.scrub:is(:hover, :focus-visible, [data-dragging]) .scrub-thumb::before {
+  transform: none;
+  opacity: 1;
+}
+
+.scrub-tip {
+  position: absolute;
+  bottom: 20px;
+  left: 0;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--ink);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.scrub:is(:hover, [data-dragging]) .scrub-tip {
+  opacity: 1;
+}
+
+/* ---------- skip, feedback, notices ---------- */
+
+.skip {
+  position: absolute;
+  right: var(--edge);
+  bottom: 14px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--ink);
+  font-weight: 650;
+  translate: 0 calc(-1 * var(--bar-height) + 4px);
+  transition:
+    translate 200ms var(--ease-out),
+    transform 140ms var(--ease-out),
+    background-color 140ms ease;
+}
+
+.player[data-idle] .skip {
+  translate: none;
+}
+
+.hud {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--glass-hover);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+/* Answers a key press, so it has to be there at once. Only the exit fades. */
+.hud[data-show] {
+  opacity: 1;
+  transition: none;
+}
+
+.spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px;
+  border: 3px solid var(--track);
+  border-top-color: var(--text);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.player[data-busy] .spinner {
+  opacity: 1;
+  animation: spin 700ms linear infinite;
+}
+
+.player[data-busy] .center {
+  opacity: 0;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.notice {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: var(--edge);
+  background: rgb(11 16 18 / 0.86);
+  text-align: center;
+}
+
+.notice p {
+  max-width: 34ch;
+  margin: 0;
+  text-wrap: balance;
+}
+
+.text-button {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--ink);
+}
+
+/* ---------- small windows ---------- */
+
+@media (max-width: 380px) {
+  .volume {
+    display: none;
+  }
+}
+
+/* No room for captions, buttons and "Skip intro" at once. Skip moves up, captions wait. */
+@media (max-width: 380px), (max-height: 210px) {
+  .player:not([data-idle]) .captions {
+    visibility: hidden;
+  }
+
+  .skip,
+  .player[data-idle] .skip {
+    top: 8px;
+    right: 8px;
+    bottom: auto;
+    padding: 4px 10px;
+    font-size: 12px;
+    translate: none;
+  }
+}
+
+@media (max-width: 300px), (max-height: 175px) {
+  :root {
+    --edge: 10px;
+    --bar-height: 58px;
+  }
+
+  .title {
+    display: none;
+  }
+
+  .round {
+    width: 34px;
+    height: 34px;
+    padding: 7px;
+  }
+
+  .round.main {
+    width: 42px;
+    height: 42px;
+    padding: 10px;
+  }
+}
+
+@media (max-width: 250px) {
+  .rate {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .captions,
+  .skip,
+  .scrub-track,
+  .scrub-thumb::before {
+    transition: none;
+  }
+
+  button:active {
+    transform: none;
+  }
+
+  .player[data-busy] .spinner {
+    animation-duration: 2s;
+  }
+}
