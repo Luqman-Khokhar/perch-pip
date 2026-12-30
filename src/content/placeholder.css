@@ -1,0 +1,48 @@
+:host {
+  container-type: size;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  overflow: hidden;
+  background: #0d1417;
+  color: #f2f5f5;
+  font: 500 15px/1.4 system-ui, sans-serif;
+}
+
+p {
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+}
+
+button {
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #f2f5f5;
+  color: #0d1417;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+button:focus-visible {
+  outline: 2px solid #ff8a5c;
+  outline-offset: 3px;
+}
+
+@container (max-height: 140px) {
+  p {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+}
