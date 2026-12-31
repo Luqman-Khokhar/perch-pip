@@ -180,6 +180,21 @@ test('clears painted captions when the site turns them off', async ({ page }) =>
   await expect.poll(isEmpty).toBe(true);
 });
 
+test('arrow keys seek again after the mouse used the volume slider', async ({ page }) => {
+  await openEpisode(page);
+  const pip = await openWindow(page);
+  await pip.mouse.move(200, 100);
+  const slider = await pip.getByRole('slider', { name: 'Volume' }).boundingBox();
+  if (!slider) throw new Error('no volume slider');
+  await pip.mouse.click(slider.x + slider.width / 2, slider.y + slider.height / 2);
+  const volume = (): Promise<number> => pip.locator('video').evaluate((v: HTMLVideoElement) => v.volume);
+  await expect.poll(volume).toBeCloseTo(0.5, 1);
+  const start = await timeOf(pip);
+  await pip.keyboard.press('ArrowRight');
+  await expect.poll(() => timeOf(pip)).toBeGreaterThan(start + 9);
+  expect(await volume()).toBeCloseTo(0.5, 1);
+});
+
 test('an embedded player gets the classic window', async ({ page }) => {
   await page.goto(`${SITE}/embed.html`);
   const frame = page.frame({ url: /static\.crunchyroll\.com/ });

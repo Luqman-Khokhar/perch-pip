@@ -91,12 +91,14 @@ export class PlayerView {
 
     this.#volume = h(doc, 'input', { type: 'range', class: 'volume', min: '0', max: '1', step: '0.01', 'aria-label': 'Volume' });
     this.#volume.addEventListener('input', () => this.#setVolume(this.#volume.valueAsNumber));
+    returnFocus(this.#volume, 'pointerup');
 
     this.#rate = h(doc, 'select', { class: 'rate', 'aria-label': 'Speed', title: 'Speed (< and >)' });
     for (const rate of PLAYBACK_RATES) this.#rate.append(h(doc, 'option', { value: String(rate) }, `${rate}×`));
     this.#rate.addEventListener('change', () => {
       if (this.#video) this.#video.playbackRate = Number(this.#rate.value);
     });
+    returnFocus(this.#rate, 'change');
 
     this.#scrubber = new Scrubber(doc, (seconds) => this.#seek(seconds));
 
@@ -443,4 +445,14 @@ function label(button: HTMLButtonElement, text: string): void {
 /** Mouse clicks must not move focus, or the next space press would hit this button, not play. */
 function keepFocus(button: HTMLButtonElement): void {
   button.addEventListener('mousedown', (event) => event.preventDefault());
+}
+
+/** Same for controls that need focus while the mouse uses them. Keyboard users keep theirs. */
+function returnFocus(control: HTMLElement, doneEvent: 'pointerup' | 'change'): void {
+  let byPointer = false;
+  control.addEventListener('pointerdown', () => (byPointer = true));
+  control.addEventListener('keydown', () => (byPointer = false));
+  control.addEventListener(doneEvent, () => {
+    if (byPointer) control.blur();
+  });
 }
