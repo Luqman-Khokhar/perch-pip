@@ -54,6 +54,7 @@ export class EnhancedSession implements Session {
   #captions!: CaptionMirror;
   #mountedAt = 0;
   #lostAt = 0;
+  #inShadowRoot = false;
   #skippedAt = -Infinity;
   #beats = 0;
   #sizeTimer = 0;
@@ -102,6 +103,7 @@ export class EnhancedSession implements Session {
     const { adapter, onBroken } = this.#options;
     const wasPlaying = !video.paused;
     this.#root = findPlayerRoot(video, adapter);
+    this.#inShadowRoot = video.getRootNode() !== document;
     this.#mount = new VideoMount(video, () => this.close());
     this.#view.attachVideo(video);
     this.#mountedAt = performance.now();
@@ -154,7 +156,7 @@ export class EnhancedSession implements Session {
       return;
     }
 
-    const next = findBestVideo(video)?.video;
+    const next = findBestVideo({ exclude: video, deep: this.#inShadowRoot })?.video;
     if (next && this.#replaces(next)) {
       this.#captions.dispose();
       this.#view.detachVideo();

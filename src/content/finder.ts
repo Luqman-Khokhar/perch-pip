@@ -32,7 +32,9 @@ function scoreElement(video: HTMLVideoElement): number {
 
 function* walkShadowRoots(root: Document | ShadowRoot): Generator<HTMLVideoElement> {
   yield* root.querySelectorAll('video');
-  for (const element of root.querySelectorAll<HTMLElement>('*')) {
+  for (const element of root.querySelectorAll('*')) {
+    // SVG elements cannot have a shadow root, and Chrome throws when asked about one.
+    if (!(element instanceof HTMLElement)) continue;
     // Reaches closed roots too, which some streaming players use.
     const shadow = chrome.dom.openOrClosedShadowRoot(element);
     if (shadow) yield* walkShadowRoots(shadow);
@@ -44,7 +46,13 @@ export interface FoundVideo {
   score: number;
 }
 
-export function findBestVideo(exclude?: HTMLVideoElement): FoundVideo | null {
+export interface VideoSearch {
+  exclude?: HTMLVideoElement;
+  /** Also look inside shadow roots. Visits every element, so not for use on a timer. */
+  deep: boolean;
+}
+
+export function findBestVideo({ exclude, deep }: VideoSearch): FoundVideo | null {
   const pickBest = (videos: Iterable<HTMLVideoElement>): FoundVideo | null => {
     let best: FoundVideo | null = null;
     for (const video of videos) {
@@ -54,6 +62,6 @@ export function findBestVideo(exclude?: HTMLVideoElement): FoundVideo | null {
     }
     return best;
   };
-  // Walking shadow roots visits every element, so only do it when the cheap query finds nothing.
-  return pickBest(document.querySelectorAll('video')) ?? pickBest(walkShadowRoots(document));
+  const found = pickBest(document.querySelectorAll('video'));
+  return found ?? (deep ? pickBest(walkShadowRoots(document)) : null);
 }

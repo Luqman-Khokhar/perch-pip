@@ -34,7 +34,7 @@ export class Controller {
       toggle: (video) => void this.toggle(video),
     });
     this.#autoOpen = new AutoOpen(() => {
-      const found = findBestVideo();
+      const found = findBestVideo({ deep: true });
       if (!this.#session && found) void this.#open(found.video, true);
     });
     this.#ready = loadSettings().then((settings) => this.#apply(settings));
@@ -48,7 +48,7 @@ export class Controller {
 
   probe(): FrameProbe {
     return {
-      score: findBestVideo()?.score ?? 0,
+      score: findBestVideo({ deep: true })?.score ?? 0,
       open: this.#session !== null || document.pictureInPictureElement !== null,
     };
   }
@@ -62,7 +62,7 @@ export class Controller {
       await document.exitPictureInPicture();
       return;
     }
-    const target = video ?? findBestVideo()?.video;
+    const target = video ?? findBestVideo({ deep: true })?.video;
     if (target) await this.#open(target, false);
     else explainMissingVideo();
   }

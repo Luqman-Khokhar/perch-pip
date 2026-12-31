@@ -172,6 +172,22 @@ test('classic can be chosen in the settings', async ({ page, worker }) => {
   await expect.poll(() => page.evaluate(() => document.pictureInPictureElement !== null)).toBe(true);
 });
 
+test('finds a video inside a closed shadow root', async ({ page }) => {
+  const body = `<svg><circle r="4" /></svg><div id="host"></div><script>
+    const shadow = document.getElementById('host').attachShadow({ mode: 'closed' });
+    const video = Object.assign(document.createElement('video'), { src: '/media/clip.mp4', width: 640, height: 360 });
+    shadow.append(video);
+    void video.play();
+    video.addEventListener('timeupdate', () => (document.title = 'Playing'));
+  </script>`;
+  await page.route('**/shadow.html', (route) => route.fulfill({ contentType: 'text/html', body }));
+  await page.goto(`${SITE}/shadow.html`);
+  await expect(page).toHaveTitle('Playing');
+  const pip = await openWindow(page);
+  const before = await timeOf(pip);
+  await expect.poll(() => timeOf(pip)).toBeGreaterThan(before + 0.5);
+});
+
 test('says so when a page has no video', async ({ page }) => {
   await page.route('**/empty.html', (route) => route.fulfill({ contentType: 'text/html', body: '<h1>Nothing</h1>' }));
   await page.goto(`${SITE}/empty.html`);
