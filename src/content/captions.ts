@@ -41,6 +41,7 @@ export class CaptionMirror {
   #textFrame = 0;
   #videoFrame = 0;
   #canvas: HTMLCanvasElement | null = null;
+  #painted = false;
   #lastText = '';
   #available = false;
 
@@ -73,7 +74,8 @@ export class CaptionMirror {
 
   /** Called on a slow timer. Catches canvases that appear late and changes while paused. */
   refresh(): void {
-    if (!this.#canvas?.isConnected) this.#canvas = this.#findCanvas();
+    // Players remove or hide the canvas when captions are turned off.
+    if (!this.#canvas?.checkVisibility()) this.#canvas = this.#findCanvas();
     this.#scheduleText();
     this.#paint();
     this.#updateAvailability();
@@ -85,6 +87,7 @@ export class CaptionMirror {
     this.#pip.cancelAnimationFrame(this.#textFrame);
     this.#source.video.cancelVideoFrameCallback(this.#videoFrame);
     this.#target.showLines([]);
+    this.#clearCanvas();
   }
 
   /** At most one read per frame, however often the page changes. */
@@ -160,7 +163,10 @@ export class CaptionMirror {
 
   #paint(): void {
     const source = this.#canvas;
-    if (!source?.width || !source.height) return;
+    if (!source?.width || !source.height) {
+      this.#clearCanvas();
+      return;
+    }
     const { canvas } = this.#target;
     const { innerWidth, innerHeight, devicePixelRatio } = this.#pip;
     const width = Math.round(innerWidth * devicePixelRatio);
@@ -172,6 +178,14 @@ export class CaptionMirror {
     const box = this.#canvasBox(source, { x: 0, y: 0, width, height });
     context.clearRect(0, 0, width, height);
     context.drawImage(source, box.x, box.y, box.width, box.height);
+    this.#painted = true;
+  }
+
+  #clearCanvas(): void {
+    if (!this.#painted) return;
+    const { canvas } = this.#target;
+    canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+    this.#painted = false;
   }
 
   /** Players size this canvas either to the picture or to the whole player, black bars included. */

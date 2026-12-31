@@ -130,6 +130,19 @@ test('next episode carries on in the same window', async ({ page }) => {
   await expect(page.locator('[data-perch="placeholder"]')).toHaveCount(1);
 });
 
+test('clears painted captions when the site turns them off', async ({ page }) => {
+  await openEpisode(page, '?captions=canvas');
+  const pip = await openWindow(page);
+  const isEmpty = (): Promise<boolean> =>
+    pip.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+      const pixels = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data ?? [];
+      return !pixels.some((value) => value > 0);
+    });
+  await expect.poll(isEmpty).toBe(false);
+  await page.locator('.player canvas').evaluate((canvas: HTMLCanvasElement) => (canvas.style.display = 'none'));
+  await expect.poll(isEmpty).toBe(true);
+});
+
 test('an embedded player gets the classic window', async ({ page }) => {
   await page.goto(`${SITE}/embed.html`);
   const frame = page.frame({ url: /static\.crunchyroll\.com/ });
