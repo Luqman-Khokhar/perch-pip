@@ -60,9 +60,10 @@ function copyLayout(video: HTMLVideoElement, host: HTMLElement): void {
     boxSizing: 'border-box',
     position: style.position === 'static' ? 'relative' : style.position,
     margin: outOfFlow ? '0' : style.margin,
-    // Percentages keep following the player when it resizes. Pixels are the safe fallback.
+    // Percentages keep following the player when it resizes. In normal flow the parent may take its
+    // height from the video, so a percentage there would collapse to nothing.
     width: fills ? '100%' : `${video.offsetWidth}px`,
-    height: fills ? '100%' : `${video.offsetHeight}px`,
+    height: fills && outOfFlow ? '100%' : `${video.offsetHeight}px`,
     ...(outOfFlow && {
       left: fills ? '0' : `${video.offsetLeft}px`,
       top: fills ? '0' : `${video.offsetTop}px`,
