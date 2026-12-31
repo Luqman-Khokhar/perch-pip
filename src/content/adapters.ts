@@ -65,15 +65,16 @@ export function adapterFor(hostname: string): SiteAdapter {
   return ADAPTERS.find(([host]) => host.test(hostname))?.[1] ?? {};
 }
 
-/** Caption lines in the common player libraries, then a loose guess by class name. */
-export const GENERIC_CAPTION_LINES = [
+/** Caption lines in the common player libraries. */
+export const LIBRARY_CAPTION_LINES = [
   '.bmpui-ui-subtitle-label',
   '.vjs-text-track-cue',
   '.jw-text-track-cue',
   '.shaka-text-container',
   '.plyr__caption',
   '.vds-captions [data-part="cue"]',
-  '[class*="subtitle" i]',
-  '[class*="caption" i]',
-  '[class*="timedtext" i]',
 ].join(',');
+
+/** A guess by class name, for players nobody has described yet. Needs extra checks on position. */
+export const LIKELY_CAPTION_LINES =
+  '[class*="subtitle" i], [class*="caption" i], [class*="timedtext" i]';

@@ -1,6 +1,6 @@
 import type { PipWindow } from '../shared/document-pip.ts';
 import type { SiteAdapter } from './adapters.ts';
-import { GENERIC_CAPTION_LINES } from './adapters.ts';
+import { LIBRARY_CAPTION_LINES, LIKELY_CAPTION_LINES } from './adapters.ts';
 import { captionLines } from './caption-text.ts';
 import type { Box } from './geometry.ts';
 import { coverage, mapBox, pictureBox } from './geometry.ts';
@@ -95,7 +95,7 @@ export class CaptionMirror {
     if (this.#textFrame) return;
     this.#textFrame = this.#pip.requestAnimationFrame(() => {
       this.#textFrame = 0;
-      const lines = this.#readElements() ?? this.#readTracks();
+      const lines = this.#readLines();
       const text = lines.join('\n');
       if (text === this.#lastText) return;
       this.#lastText = text;
@@ -112,22 +112,41 @@ export class CaptionMirror {
     if (this.#available) this.#target.setCaptionsAvailable(true);
   }
 
-  /** Null when the page has no caption elements right now, so text tracks get a chance. */
-  #readElements(): string[] | null {
-    const { root, adapter } = this.#source;
-    const matches = [...root.querySelectorAll(adapter.captionLines ?? GENERIC_CAPTION_LINES)].filter(
-      (element) => {
-        if (element.closest(CONTROLS) || element.querySelector(CONTROLS)) return false;
-        const length = element.textContent.trim().length;
-        if (length === 0 || length > MAX_CAPTION_CHARS) return false;
-        return element.checkVisibility({ visibilityProperty: true });
-      },
-    );
-    // Loose class matches nest. Keep the innermost so no line shows twice.
-    const lines = matches
+  /** Most certain source first, a guess by class name only when there is nothing better. */
+  #readLines(): string[] {
+    const { captionLines: known } = this.#source.adapter;
+    const elements = this.#readElements(known ?? LIBRARY_CAPTION_LINES);
+    if (elements.length > 0) return elements;
+    const cues = this.#readTracks();
+    if (cues.length > 0 || known !== undefined || this.#canvas) return cues;
+    return this.#readElements(LIKELY_CAPTION_LINES, (element) => this.#isWhereCaptionsAre(element));
+  }
+
+  #readElements(selector: string, accepts: (element: Element) => boolean = () => true): string[] {
+    const matches = [...this.#source.root.querySelectorAll(selector)].filter((element) => {
+      if (element.closest(CONTROLS) || element.querySelector(CONTROLS)) return false;
+      const length = element.textContent.trim().length;
+      if (length === 0 || length > MAX_CAPTION_CHARS) return false;
+      return element.checkVisibility({ visibilityProperty: true }) && accepts(element);
+    });
+    // Matches can nest. Keep the innermost so no line shows twice.
+    return matches
       .filter((element) => !matches.some((other) => other !== element && element.contains(other)))
       .flatMap((element) => captionLines(element));
-    return lines.length > 0 ? lines : null;
+  }
+
+  /** In the lower half of the picture. Tells captions from titles and text around the player. */
+  #isWhereCaptionsAre(element: Element): boolean {
+    const box = boxOf(element);
+    const video = boxOf(this.#source.anchor);
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    return (
+      x > video.x &&
+      x < video.x + video.width &&
+      y > video.y + video.height / 2 &&
+      y < video.y + video.height
+    );
   }
 
   #showingTracks(): TextTrack[] {

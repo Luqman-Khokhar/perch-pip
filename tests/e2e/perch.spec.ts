@@ -9,6 +9,14 @@ const isPaused = (page: Page): Promise<boolean> =>
 const saveSettings = (worker: Worker, settings: Record<string, unknown>): Promise<void> =>
   worker.evaluate((values) => chrome.storage.sync.set(values), settings);
 
+/** Serves a page made for one test. */
+async function openPage(page: Page, body: string): Promise<void> {
+  await page.route('**/custom.html', (route) => route.fulfill({ contentType: 'text/html', body }));
+  await page.goto(`${SITE}/custom.html`);
+  await page.waitForFunction(() => (document.querySelector('video')?.currentTime ?? 0) > 0.3);
+  await page.bringToFront();
+}
+
 test('shortcut opens the window, playback goes on, shortcut closes it', async ({ page }) => {
   await openEpisode(page);
   const pip = await openWindow(page);
@@ -128,6 +136,22 @@ test('next episode carries on in the same window', async ({ page }) => {
   await expect(pip.locator('.captions p').first()).toHaveText(/^Line/);
   await expect(pip).toHaveTitle('Test Show - Episode 2');
   await expect(page.locator('[data-perch="placeholder"]')).toHaveCount(1);
+});
+
+test('keeps the page layout and ignores text around the player', async ({ page }) => {
+  await openPage(
+    page,
+    `<article>
+      <div id="wrap" style="position:relative;width:640px"><video src="/media/clip.mp4" style="display:block;width:100%" autoplay></video></div>
+      <p class="photo-caption">A photo caption below the video</p>
+    </article>`,
+  );
+  const height = (): Promise<number> => page.locator('#wrap').evaluate((wrap: HTMLElement) => wrap.offsetHeight);
+  const before = await height();
+  const pip = await openWindow(page);
+  expect(await height()).toBe(before);
+  await pip.waitForTimeout(1200);
+  await expect(pip.locator('.captions p')).toHaveCount(0);
 });
 
 test('browsing the site does not swap in a preview', async ({ page }) => {
