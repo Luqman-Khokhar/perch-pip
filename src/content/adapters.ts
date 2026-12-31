@@ -19,6 +19,8 @@ const ADAPTERS: readonly (readonly [host: RegExp, adapter: SiteAdapter])[] = [
   [
     /(^|\.)crunchyroll\.com$/,
     {
+      // An unnamed list beside the video. With Japanese audio, subtitles are part of the picture.
+      captionLines: '.bitmovinplayer-container ul > li',
       canvasCaptions: true,
       skip: '[data-testid="skipButton"], [data-testid*="skip" i]',
       next: '[data-t="next-episode"] a, a[data-t="next-episode"], [data-testid*="next-episode" i]',

@@ -1,4 +1,4 @@
-// A small stand-in for a streaming site. Query: captions=canvas|dom|track|none, source=mse|drm
+// A small stand-in for a streaming site. Query: captions=canvas|dom|list|track|none, source=mse|drm
 const query = new URLSearchParams(location.search);
 const captions = query.get('captions') ?? 'none';
 const source = query.get('source') ?? 'mse';
@@ -70,6 +70,17 @@ function startEpisode(number) {
     player.append(line);
     video.addEventListener('timeupdate', () => {
       line.innerHTML = `<span>Line ${Math.floor(video.currentTime)}<br>second row</span>`;
+    });
+  } else if (captions === 'list') {
+    // How Crunchyroll shows them: no class names, and an item that comes and goes with each line.
+    player.classList.add('bitmovinplayer-container');
+    const layer = document.createElement('div');
+    layer.innerHTML = '<div><ul style="position:absolute;bottom:30px;width:100%"></ul></div>';
+    player.append(layer);
+    video.addEventListener('timeupdate', () => {
+      const item = document.createElement('li');
+      item.innerHTML = `Line ${Math.floor(video.currentTime)}<br>second row`;
+      layer.querySelector('ul').replaceChildren(item);
     });
   } else if (captions === 'track') {
     const track = video.addTextTrack('subtitles', 'English', 'en');

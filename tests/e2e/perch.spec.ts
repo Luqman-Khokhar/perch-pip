@@ -1,6 +1,6 @@
 import type { Page, Worker } from '@playwright/test';
 import { expect } from '@playwright/test';
-import { SITE, openEpisode, openWindow, pressShortcut, test } from './fixtures.ts';
+import { PLAIN_SITE, SITE, openEpisode, openWindow, pressShortcut, test } from './fixtures.ts';
 
 const timeOf = (page: Page): Promise<number> =>
   page.locator('video').evaluate((video: HTMLVideoElement) => video.currentTime);
@@ -46,8 +46,16 @@ test('encrypted video keeps playing after the move', async ({ page }) => {
   expect(await pip.locator('video').evaluate((video: HTMLVideoElement) => [video.error, video.mediaKeys !== null])).toEqual([null, true]);
 });
 
+test('mirrors the unnamed caption list on Crunchyroll', async ({ page }) => {
+  await openEpisode(page, '?captions=list');
+  const pip = await openWindow(page);
+  await expect(pip.locator('.captions p')).toHaveText([/^Line \d+$/, 'second row']);
+  const first = await pip.locator('.captions').textContent();
+  await expect(pip.locator('.captions')).not.toHaveText(first ?? '');
+});
+
 test('mirrors captions drawn as elements', async ({ page }) => {
-  await openEpisode(page, '?captions=dom');
+  await openEpisode(page, '?captions=dom', PLAIN_SITE);
   const pip = await openWindow(page);
   await expect(pip.locator('.captions p')).toHaveText([/^Line \d+$/, 'second row']);
   const first = await pip.locator('.captions').textContent();
@@ -126,7 +134,7 @@ test('skips the intro by itself when asked to', async ({ page, worker }) => {
 });
 
 test('next episode carries on in the same window', async ({ page }) => {
-  await openEpisode(page, '?captions=dom');
+  await openEpisode(page, '?captions=list');
   const pip = await openWindow(page);
   await pip.mouse.move(200, 100);
   await pip.getByRole('button', { name: 'Next episode' }).click();

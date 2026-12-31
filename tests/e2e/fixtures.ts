@@ -13,6 +13,8 @@ const TYPES: Record<string, string> = {
 };
 
 export const SITE = 'https://www.crunchyroll.com';
+/** A supported site without rules of its own, so only the generic ones apply. */
+export const PLAIN_SITE = 'https://www.hidive.com';
 
 interface Fixtures {
   context: BrowserContext;
@@ -37,7 +39,7 @@ export const test = base.extend<Fixtures>({
         '--mute-audio',
       ],
     });
-    await context.route(/^https:\/\/(www|static)\.crunchyroll\.com\//, async (route) => {
+    await context.route(/^https:\/\/(www\.hidive|(www|static)\.crunchyroll)\.com\//, async (route) => {
       const { pathname } = new URL(route.request().url());
       const path = pathname.startsWith('/media/')
         ? `${MEDIA_DIR}/${pathname.slice(7)}`
@@ -81,8 +83,8 @@ export async function openWindow(page: Page): Promise<Page> {
   return pip;
 }
 
-export async function openEpisode(page: Page, query = ''): Promise<void> {
-  await page.goto(`${SITE}/watch.html${query}`);
+export async function openEpisode(page: Page, query = '', site = SITE): Promise<void> {
+  await page.goto(`${site}/watch.html${query}`);
   await page.waitForFunction(() => {
     const video = document.querySelector('video');
     return video !== null && video.currentTime > 0.5;

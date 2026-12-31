@@ -28,9 +28,13 @@ const boxOf = (element: Element): Box => element.getBoundingClientRect();
 
 const sameAspect = (a: number, b: number): boolean => Math.abs(a / b - 1) < SAME_ASPECT;
 
+/** Menus and buttons can match the broad selectors. A site's own selector does not need this. */
+const isOutsideControls = (element: Element): boolean =>
+  !element.closest(CONTROLS) && !element.querySelector(CONTROLS);
+
 /**
  * Repeats the page's captions inside the floating window. Players draw them in three ways, and all
- * three are covered: elements over the video, native text tracks, and a canvas (Crunchyroll).
+ * three are covered: elements over the video, native text tracks, and a canvas.
  */
 export class CaptionMirror {
   readonly #source: CaptionSource;
@@ -115,16 +119,21 @@ export class CaptionMirror {
   /** Most certain source first, a guess by class name only when there is nothing better. */
   #readLines(): string[] {
     const { captionLines: known } = this.#source.adapter;
-    const elements = this.#readElements(known ?? LIBRARY_CAPTION_LINES);
+    const elements =
+      known === undefined
+        ? this.#readElements(LIBRARY_CAPTION_LINES, isOutsideControls)
+        : this.#readElements(known);
     if (elements.length > 0) return elements;
     const cues = this.#readTracks();
     if (cues.length > 0 || known !== undefined || this.#canvas) return cues;
-    return this.#readElements(LIKELY_CAPTION_LINES, (element) => this.#isWhereCaptionsAre(element));
+    return this.#readElements(
+      LIKELY_CAPTION_LINES,
+      (element) => isOutsideControls(element) && this.#isWhereCaptionsAre(element),
+    );
   }
 
   #readElements(selector: string, accepts: (element: Element) => boolean = () => true): string[] {
     const matches = [...this.#source.root.querySelectorAll(selector)].filter((element) => {
-      if (element.closest(CONTROLS) || element.querySelector(CONTROLS)) return false;
       const length = element.textContent.trim().length;
       if (length === 0 || length > MAX_CAPTION_CHARS) return false;
       return element.checkVisibility({ visibilityProperty: true }) && accepts(element);
