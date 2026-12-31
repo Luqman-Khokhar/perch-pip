@@ -11,6 +11,7 @@ Chrome's own floating window drops subtitles and gives you little more than a pa
 ## Features
 
 - **Captions that come with you**, including the painted subtitles used by anime sites
+- **Replay the last line**: press R when you miss something, twice to go one line further back
 - **Full controls**: seek, speed, volume, skip intro, next episode
 - **One window for the whole season**: it stays open when the next episode loads
 - **Familiar keys**: space, arrows, J K L, M, C and 0 to 9 work as you expect
