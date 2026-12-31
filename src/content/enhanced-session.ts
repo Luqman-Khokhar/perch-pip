@@ -53,6 +53,8 @@ export class EnhancedSession implements Session {
   #root!: Element;
   #captions!: CaptionMirror;
   #mountedAt = 0;
+  /** Size of the video in the page. Kept because the stand-in measures zero once it is removed. */
+  #pageArea = 0;
   #lostAt = 0;
   #inShadowRoot = false;
   #skippedAt = -Infinity;
@@ -103,6 +105,7 @@ export class EnhancedSession implements Session {
     const { adapter, onBroken } = this.#options;
     const wasPlaying = !video.paused;
     this.#root = findPlayerRoot(video, adapter);
+    this.#pageArea = areaOf(video);
     this.#inShadowRoot = video.getRootNode() !== document;
     this.#mount = new VideoMount(video, () => this.close());
     this.#view.attachVideo(video);
@@ -157,7 +160,7 @@ export class EnhancedSession implements Session {
     }
 
     const next = findBestVideo({ exclude: video, deep: this.#inShadowRoot })?.video;
-    if (next && this.#replaces(next)) {
+    if (next && this.#replaces(next, dead)) {
       this.#captions.dispose();
       this.#view.detachVideo();
       this.#mount.restore();
@@ -175,12 +178,13 @@ export class EnhancedSession implements Session {
     if (dead && performance.now() - this.#lostAt > NEXT_VIDEO_TIMEOUT_MS) this.close();
   }
 
-  /** Guards against small previews and trailers taking over the window. */
-  #replaces(next: HTMLVideoElement): boolean {
-    if (!this.#mount.attached) return true;
-    const area = ({ width, height }: DOMRect): number => width * height;
-    const current = area(this.#mount.placeholder.getBoundingClientRect());
-    return !next.paused && area(next.getBoundingClientRect()) >= current * MIN_NEXT_VIDEO_SHARE;
+  /** Guards against previews and trailers taking over the window. */
+  #replaces(next: HTMLVideoElement, dead: boolean): boolean {
+    if (areaOf(next) < this.#pageArea * MIN_NEXT_VIDEO_SHARE) return false;
+    // Something is still playing here. Only a video the person can hear in the page outranks it.
+    if (!dead) return !next.paused && !next.muted;
+    // With its player gone, a big video that is ready to play is the next episode, even if paused.
+    return !this.#mount.attached || !next.paused;
   }
 
   #setLost(lost: boolean): void {
@@ -218,6 +222,11 @@ export class EnhancedSession implements Session {
     }
     this.#options.onClose();
   }
+}
+
+function areaOf(element: Element): number {
+  const { width, height } = element.getBoundingClientRect();
+  return width * height;
 }
 
 /** Moving an element between documents can pause it. Does nothing when it kept playing. */

@@ -130,6 +130,19 @@ test('next episode carries on in the same window', async ({ page }) => {
   await expect(page.locator('[data-perch="placeholder"]')).toHaveCount(1);
 });
 
+test('browsing the site does not swap in a preview', async ({ page }) => {
+  await openEpisode(page);
+  const pip = await openWindow(page);
+  await page.evaluate(() => {
+    const preview = Object.assign(document.createElement('video'), { src: '/media/clip.mp4', muted: true, width: 960 });
+    document.getElementById('app')?.replaceChildren(preview);
+    void preview.play();
+  });
+  await pip.waitForTimeout(2000);
+  await expect(pip.locator('video#episode-1')).toBeAttached();
+  expect(await isPaused(pip)).toBe(false);
+});
+
 test('clears painted captions when the site turns them off', async ({ page }) => {
   await openEpisode(page, '?captions=canvas');
   const pip = await openWindow(page);
