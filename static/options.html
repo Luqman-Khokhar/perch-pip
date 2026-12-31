@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Perch settings</title>
+    <link rel="icon" href="icons/32.png" />
+    <link rel="stylesheet" href="options.css" />
+    <script type="module" src="options.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="icons/128.png" alt="" width="44" height="44" />
+        <div>
+          <h1>Perch</h1>
+          <p>
+            Play a video, then press <kbd id="shortcut">Alt+P</kbd> or click the Perch icon. Do it again to close.
+            <a href="#" id="change-shortcut">Change shortcut</a>
+          </p>
+        </div>
+      </header>
+
+      <p class="tip" id="pin-tip" hidden>
+        Perch is hidden behind the puzzle icon in Chrome's toolbar. Open that menu and pin it for one-click access.
+      </p>
+
+      <form id="settings">
+        <section aria-labelledby="player-title">
+          <h2 id="player-title">Player</h2>
+
+          <fieldset>
+            <legend>Window</legend>
+            <p class="hint">Enhanced has captions, speed and all controls. Classic is Chrome's plain window.</p>
+            <div class="choices">
+              <label><input type="radio" name="windowStyle" value="enhanced" /><span>Enhanced</span></label>
+              <label><input type="radio" name="windowStyle" value="classic" /><span>Classic</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Jump by</legend>
+            <p class="hint">For the back and forward buttons and the arrow keys.</p>
+            <div class="choices">
+              <label><input type="radio" name="seekStep" value="5" /><span>5 s</span></label>
+              <label><input type="radio" name="seekStep" value="10" /><span>10 s</span></label>
+              <label><input type="radio" name="seekStep" value="15" /><span>15 s</span></label>
+              <label><input type="radio" name="seekStep" value="30" /><span>30 s</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Caption size</legend>
+            <p class="hint">Captions drawn as images, as on Crunchyroll, keep the site's own size.</p>
+            <div class="choices">
+              <label><input type="radio" name="captionSize" value="small" /><span>Small</span></label>
+              <label><input type="radio" name="captionSize" value="medium" /><span>Medium</span></label>
+              <label><input type="radio" name="captionSize" value="large" /><span>Large</span></label>
+            </div>
+            <div class="preview" aria-hidden="true"><span>See you at the summit.</span></div>
+          </fieldset>
+        </section>
+
+        <section aria-labelledby="automatic-title">
+          <h2 id="automatic-title">Automatic</h2>
+          <label class="switch">
+            <span>
+              Open when I switch tabs
+              <small>Closes again when you come back. Chrome asks for permission the first time.</small>
+            </span>
+            <input type="checkbox" role="switch" name="autoOpen" />
+          </label>
+          <label class="switch">
+            <span>
+              Skip intros and recaps
+              <small>Presses the site's own skip button for you while the window is open.</small>
+            </span>
+            <input type="checkbox" role="switch" name="autoSkip" />
+          </label>
+        </section>
+
+        <section aria-labelledby="sites-title">
+          <h2 id="sites-title">Sites</h2>
+          <label class="switch">
+            <span>
+              Show a button on videos
+              <small>Appears on the right edge when you move the mouse over a video.</small>
+            </span>
+            <input type="checkbox" role="switch" name="launcher" />
+          </label>
+          <label class="switch">
+            <span>
+              Allow on all sites
+              <small>
+                Needed only for the button and embedded players outside the big streaming sites. Nothing you watch leaves
+                your browser.
+              </small>
+            </span>
+            <input type="checkbox" role="switch" id="all-sites" />
+          </label>
+          <div class="classic-sites" id="classic-sites" hidden>
+            <p>These sites use the classic window because their player failed in the enhanced one: <b id="classic-list"></b></p>
+            <button type="button" id="classic-reset">Try enhanced again</button>
+          </div>
+        </section>
+      </form>
+
+      <section aria-labelledby="keys-title">
+        <h2 id="keys-title">Keys in the window</h2>
+        <dl>
+          <div><dt><kbd>Space</kbd></dt><dd>Play or pause</dd></div>
+          <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Jump back or forward</dd></div>
+          <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Volume, also with the scroll wheel</dd></div>
+          <div><dt><kbd>&lt;</kbd> <kbd>&gt;</kbd></dt><dd>Slower or faster</dd></div>
+          <div><dt><kbd>0</kbd> to <kbd>9</kbd></dt><dd>Go to 0% to 90%</dd></div>
+          <div><dt><kbd>M</kbd></dt><dd>Mute</dd></div>
+          <div><dt><kbd>C</kbd></dt><dd>Captions</dd></div>
+          <div><dt><kbd>S</kbd></dt><dd>Skip intro</dd></div>
+          <div><dt><kbd>N</kbd></dt><dd>Next episode</dd></div>
+          <div><dt><kbd>F</kbd></dt><dd>Fit window to video, also with a double click</dd></div>
+        </dl>
+      </section>
+    </main>
+  </body>
+</html>
