@@ -8,9 +8,13 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "build": "node scripts/build.ts",
+    "dev": "node scripts/build.ts --watch",
+    "icons": "node scripts/icons.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "node --test \"tests/unit/*.test.ts\""
+    "test": "node --test \"tests/unit/*.test.ts\"",
+    "package": "npm run build && node scripts/package.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
