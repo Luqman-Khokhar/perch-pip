@@ -7,6 +7,7 @@ import type { IconName } from './icons.ts';
 import { createIcon, setIcon } from './icons.ts';
 import type { Command } from './keys.ts';
 import { commandFor } from './keys.ts';
+import { LineLog } from './line-log.ts';
 import css from './player.css';
 import { Scrubber } from './scrubber.ts';
 import { PLAYBACK_RATES, bufferedEnd, clamp, stepRate, timelineOf } from './timeline.ts';
@@ -16,6 +17,8 @@ const LEAVE_MS = 250;
 const SPINNER_DELAY_MS = 300;
 const HUD_MS = 900;
 const WHEEL_VOLUME = 0.0005;
+/** For captions we cannot read, such as those that are part of the picture. */
+const REPLAY_WITHOUT_LINES_SECONDS = 5;
 
 export type Notice = 'loading-next' | 'failed' | null;
 
@@ -41,6 +44,7 @@ export class PlayerView {
   readonly #backButton: HTMLButtonElement;
   readonly #forwardButton: HTMLButtonElement;
   readonly #nextButton: HTMLButtonElement;
+  readonly #replayButton: HTMLButtonElement;
   readonly #captionsButton: HTMLButtonElement;
   readonly #muteButton: HTMLButtonElement;
   readonly #skipButton: HTMLButtonElement;
@@ -49,6 +53,7 @@ export class PlayerView {
   readonly #hud: HTMLElement;
   readonly #notice: HTMLElement;
   readonly #noticeText: HTMLElement;
+  readonly #lines = new LineLog();
   #settings: Settings;
   #video: HTMLVideoElement | null = null;
   #videoEvents = new AbortController();
@@ -78,11 +83,13 @@ export class PlayerView {
     this.#playButton = this.#button('play', 'round main', () => this.#run({ do: 'play' }));
     this.#forwardButton = this.#button('forward', 'round', () => this.#run({ do: 'seek', by: this.#settings.seekStep }));
     this.#nextButton = this.#button('next', 'small', () => this.#next?.press());
+    this.#replayButton = this.#button('replay', 'small replay', () => this.#run({ do: 'replay' }));
     this.#captionsButton = this.#button('captions', 'small', () => this.#run({ do: 'captions' }));
     this.#muteButton = this.#button('volume', 'small', () => this.#run({ do: 'mute' }));
     this.#nextButton.hidden = true;
     this.#captionsButton.hidden = true;
     label(this.#nextButton, 'Next episode (N)');
+    label(this.#replayButton, 'Replay last line (R)');
 
     this.#skipButton = h(doc, 'button', { type: 'button', class: 'skip' });
     this.#skipButton.hidden = true;
@@ -132,6 +139,7 @@ export class PlayerView {
           this.#time,
           h(doc, 'span', { class: 'gap' }),
           this.#nextButton,
+          this.#replayButton,
           this.#captionsButton,
           this.#rate,
           this.#muteButton,
@@ -165,7 +173,10 @@ export class PlayerView {
     on('timeupdate durationchange progress seeked', () => this.#renderProgress());
     on('waiting seeking', () => this.#setBusy(true));
     on('playing canplay seeked pause', () => this.#setBusy(false));
+    // Some players load the next episode into the same element.
+    on('emptied', () => this.#lines.clear());
 
+    this.#lines.clear();
     this.#setBusy(false);
     this.#renderPlayState();
     this.#renderVolume();
@@ -219,6 +230,7 @@ export class PlayerView {
 
   showLines(lines: readonly string[]): void {
     const doc = this.#pip.document;
+    if (this.#video && lines.length > 0) this.#lines.add(this.#video.currentTime, lines.join('\n'));
     this.#captions.replaceChildren(...lines.map((line) => h(doc, 'p', {}, h(doc, 'span', {}, line))));
   }
 
@@ -302,6 +314,12 @@ export class PlayerView {
         this.#seek(video.currentTime + command.by);
         say(`${command.by > 0 ? '+' : '−'}${Math.abs(command.by)} s`);
         break;
+      case 'replay': {
+        const from = this.#lines.replayFrom(video.currentTime);
+        this.#seek(from ?? video.currentTime - REPLAY_WITHOUT_LINES_SECONDS);
+        say(from === null ? `−${REPLAY_WITHOUT_LINES_SECONDS} s` : 'Last line');
+        break;
+      }
       case 'jump': {
         const { start, end } = timelineOf(video);
         this.#seek(start + command.to * (end - start));

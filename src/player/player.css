@@ -539,6 +539,12 @@ svg text {
   }
 }
 
+@media (max-width: 300px) {
+  .replay {
+    display: none;
+  }
+}
+
 @media (max-width: 300px), (max-height: 175px) {
   :root {
     --edge: 10px;

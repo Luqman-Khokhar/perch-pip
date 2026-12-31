@@ -10,6 +10,7 @@ const ICONS = {
   volume: { d: 'M4 9.6v4.8h3.4l4.4 3.8V5.8L7.4 9.6zM15 9.2a4 4 0 0 1 0 5.6M17.6 6.6a7.6 7.6 0 0 1 0 10.8', line: true },
   muted: { d: 'M4 9.6v4.8h3.4l4.4 3.8V5.8L7.4 9.6zM15.4 9.6l4.8 4.8M20.2 9.6l-4.8 4.8', line: true },
   captions: { d: 'M5 5.5h14A1.5 1.5 0 0 1 20.5 7v10a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17V7A1.5 1.5 0 0 1 5 5.5zM7 14.6h4.4M14 14.6h3M7 11h2.6M12.2 11H17', line: true },
+  replay: { d: 'M4.5 6h9.5M19.5 6v5.5a3 3 0 0 1-3 3H5M8.6 10.9 5 14.5l3.6 3.6', line: true },
   pip: { d: 'M20.5 11V7A1.5 1.5 0 0 0 19 5.5H5A1.5 1.5 0 0 0 3.5 7v10A1.5 1.5 0 0 0 5 18.5h5M13.5 13.5h7v5h-7z', line: true },
   restore: { d: 'M20.5 11V7A1.5 1.5 0 0 0 19 5.5H5A1.5 1.5 0 0 0 3.5 7v10A1.5 1.5 0 0 0 5 18.5h5M20 18.5l-6-5M14 17.8v-4.3h4.3', line: true },
 } as const satisfies Record<string, { d: string; line?: boolean }>;

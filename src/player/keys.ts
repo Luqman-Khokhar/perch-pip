@@ -1,5 +1,5 @@
 export type Command =
-  | { do: 'play' | 'mute' | 'captions' | 'skip' | 'next' | 'fit' }
+  | { do: 'play' | 'mute' | 'captions' | 'replay' | 'skip' | 'next' | 'fit' }
   | { do: 'seek'; by: number }
   | { do: 'jump'; to: number }
   | { do: 'volume'; by: number }
@@ -41,6 +41,8 @@ export function commandFor(event: KeyPress, seekStep: number): Command | null {
       return { do: 'mute' };
     case 'c':
       return { do: 'captions' };
+    case 'r':
+      return { do: 'replay' };
     case 's':
       return { do: 'skip' };
     case 'n':

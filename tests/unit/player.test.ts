@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { KeyPress } from '../../src/player/keys.ts';
 import { commandFor } from '../../src/player/keys.ts';
+import { LineLog } from '../../src/player/line-log.ts';
 import { bufferedEnd, fractionAt, stepRate, timelineOf } from '../../src/player/timeline.ts';
 
 const press = (key: string, extra: Partial<KeyPress> = {}): KeyPress => ({
@@ -31,6 +32,55 @@ test('browser shortcuts pass through', () => {
   assert.equal(commandFor(press('c', { ctrlKey: true }), 10), null);
   assert.equal(commandFor(press('p', { altKey: true }), 10), null);
   assert.equal(commandFor(press('m', { metaKey: true }), 10), null);
+  assert.equal(commandFor(press('r', { ctrlKey: true }), 10), null);
+});
+
+/** Lines at 10, 14 and 20 seconds. */
+function threeLines(): LineLog {
+  const log = new LineLog();
+  log.add(10, 'First');
+  log.add(14, 'Second');
+  log.add(20, 'Third');
+  return log;
+}
+
+test('replay starts a little before the last line, a second press goes one further', () => {
+  const log = threeLines();
+  assert.equal(log.replayFrom(23), 19.6);
+  assert.equal(log.replayFrom(19.6), 13.6);
+  assert.equal(log.replayFrom(13.6), 9.6);
+  assert.equal(log.replayFrom(9.6), null);
+  // The third line has only just appeared, so the one before it was missed.
+  assert.equal(log.replayFrom(20.5), 13.6);
+});
+
+test('replay gives up when there was no line for a while', () => {
+  assert.equal(new LineLog().replayFrom(50), null);
+  assert.equal(threeLines().replayFrom(49), 19.6);
+  assert.equal(threeLines().replayFrom(51), null);
+});
+
+test('seeking into a known line keeps its earliest start', () => {
+  const log = threeLines();
+  log.add(16, 'Second');
+  assert.equal(log.replayFrom(17.5), 13.6);
+  log.add(31, 'Fourth');
+  log.add(29, 'Fourth');
+  assert.equal(log.replayFrom(33), 28.6);
+});
+
+test('a line that grows word by word counts once', () => {
+  const log = new LineLog();
+  log.add(5, 'so');
+  log.add(5.4, 'so what');
+  log.add(6.1, 'so what now');
+  assert.equal(log.replayFrom(8), 4.6);
+});
+
+test('a replay near the start stays at zero', () => {
+  const log = new LineLog();
+  log.add(0.1, 'Hello');
+  assert.equal(log.replayFrom(3), 0);
 });
 
 test('timeline handles files, live windows and unknown lengths', () => {

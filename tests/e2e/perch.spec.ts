@@ -54,6 +54,37 @@ test('mirrors the unnamed caption list on Crunchyroll', async ({ page }) => {
   await expect(pip.locator('.captions')).not.toHaveText(first ?? '');
 });
 
+test('replays the last caption line, by key and by button', async ({ page }) => {
+  await openEpisode(page, '?captions=list');
+  const pip = await openWindow(page);
+  await expect.poll(() => timeOf(pip)).toBeGreaterThan(6);
+  await pip.keyboard.press('Space');
+  const start = await timeOf(pip);
+
+  // The page shows a new line every second, so the last full one began one to two seconds ago.
+  await pip.keyboard.press('r');
+  await expect(pip.locator('.hud')).toHaveText('Last line');
+  await expect.poll(() => timeOf(pip)).toBeLessThan(start - 1.3);
+  const once = await timeOf(pip);
+  expect(once).toBeGreaterThan(start - 3);
+
+  await pip.mouse.move(200, 100);
+  await pip.getByRole('button', { name: 'Replay last line' }).click();
+  await expect.poll(() => timeOf(pip)).toBeLessThan(once - 0.9);
+  expect(await timeOf(pip)).toBeGreaterThan(once - 3);
+});
+
+test('replay goes back five seconds when captions cannot be read', async ({ page }) => {
+  await openEpisode(page, '?captions=canvas');
+  const pip = await openWindow(page);
+  await pip.keyboard.press('Space');
+  await pip.keyboard.press('ArrowRight');
+  await expect.poll(() => timeOf(pip)).toBeGreaterThan(10);
+  const start = await timeOf(pip);
+  await pip.keyboard.press('r');
+  await expect.poll(() => timeOf(pip)).toBeCloseTo(start - 5, 0);
+});
+
 test('mirrors captions drawn as elements', async ({ page }) => {
   await openEpisode(page, '?captions=dom', PLAIN_SITE);
   const pip = await openWindow(page);
