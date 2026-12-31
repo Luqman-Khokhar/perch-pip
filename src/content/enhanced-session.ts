@@ -5,12 +5,12 @@ import { saveWindowWidth } from '../shared/local-state.ts';
 import { send } from '../shared/messages.ts';
 import type { Settings } from '../shared/settings.ts';
 import type { SiteAdapter } from './adapters.ts';
-import { SEEK_EVENT } from './bridge-events.ts';
 import { CaptionMirror } from './captions.ts';
 import { findBestVideo, isReady } from './finder.ts';
 import { VideoMount } from './mount.ts';
 import { findNext, findSkip, mediaTitle } from './page-actions.ts';
 import { findPlayerRoot } from './player-root.ts';
+import { createSeek } from './seek.ts';
 import type { Session } from './session.ts';
 
 const BEAT_MS = 500;
@@ -67,14 +67,13 @@ export class EnhancedSession implements Session {
     this.#options = options;
     this.#settings = options.settings;
     this.#view = new PlayerView(pip, options.settings, {
-      seek: (target, seconds) => this.#seek(target, seconds),
+      seek: createSeek(options.adapter),
       goToTab: () => {
         send({ type: 'focus-tab' });
         this.close();
       },
     });
     this.#mountVideo(video);
-    if (options.adapter.seekThroughPage) send({ type: 'install-bridge' });
 
     pip.addEventListener('pagehide', () => this.#finish(true), { once: true });
     pip.addEventListener('resize', () => {
@@ -192,14 +191,6 @@ export class EnhancedSession implements Session {
     this.#lostAt = lost ? performance.now() : 0;
     const notice: Notice = lost ? 'loading-next' : null;
     this.#view.setNotice(notice);
-  }
-
-  #seek(video: HTMLVideoElement, seconds: number): void {
-    if (this.#options.adapter.seekThroughPage) {
-      document.dispatchEvent(new CustomEvent(SEEK_EVENT, { detail: seconds }));
-    } else {
-      video.currentTime = seconds;
-    }
   }
 
   #finish(closedByUser: boolean): void {

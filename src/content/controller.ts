@@ -10,6 +10,7 @@ import { openClassic } from './classic-session.ts';
 import { EnhancedSession, openEnhanced } from './enhanced-session.ts';
 import { findBestVideo } from './finder.ts';
 import { Launcher } from './launcher.ts';
+import { createSeek } from './seek.ts';
 import type { Session } from './session.ts';
 import { showToast } from './toast.ts';
 
@@ -100,7 +101,7 @@ export class Controller {
     const api = this.#settings.windowStyle === 'enhanced' ? getDocumentPip() : null;
     const [width, classicSites] = await Promise.all([loadWindowWidth(), loadClassicSites()]);
     if (!api || classicSites.includes(location.hostname)) {
-      return openClassic(video, this.#settings.seekStep, onClose);
+      return openClassic(video, this.#settings.seekStep, createSeek(this.#adapter), onClose);
     }
     return openEnhanced(api, video, {
       adapter: this.#adapter,

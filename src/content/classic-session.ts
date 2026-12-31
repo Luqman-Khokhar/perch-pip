@@ -1,9 +1,11 @@
+import type { Seek } from './seek.ts';
 import type { Session } from './session.ts';
 
 /** The browser's own floating window. Works inside iframes, where the enhanced one is not allowed. */
 export async function openClassic(
   video: HTMLVideoElement,
   seekStep: number,
+  seek: Seek,
   onClose: () => void,
 ): Promise<Session> {
   const wasDisabled = video.disablePictureInPicture;
@@ -15,11 +17,12 @@ export async function openClassic(
     throw error;
   }
 
-  addSeekButtons(video, seekStep);
+  addSeekButtons(video, seekStep, seek);
   video.addEventListener(
     'leavepictureinpicture',
     () => {
       video.disablePictureInPicture = wasDisabled;
+      removeSeekButtons();
       onClose();
     },
     { once: true },
@@ -33,12 +36,17 @@ export async function openClassic(
 }
 
 /** Chrome shows skip buttons in its window only when a page handles these actions. */
-function addSeekButtons(video: HTMLVideoElement, seekStep: number): void {
+function addSeekButtons(video: HTMLVideoElement, seekStep: number, seek: Seek): void {
   const { mediaSession } = navigator;
   mediaSession.setActionHandler('seekbackward', ({ seekOffset }) => {
-    video.currentTime = Math.max(0, video.currentTime - (seekOffset ?? seekStep));
+    seek(video, Math.max(0, video.currentTime - (seekOffset ?? seekStep)));
   });
   mediaSession.setActionHandler('seekforward', ({ seekOffset }) => {
-    video.currentTime = Math.min(video.duration, video.currentTime + (seekOffset ?? seekStep));
+    seek(video, Math.min(video.duration, video.currentTime + (seekOffset ?? seekStep)));
   });
+}
+
+function removeSeekButtons(): void {
+  navigator.mediaSession.setActionHandler('seekbackward', null);
+  navigator.mediaSession.setActionHandler('seekforward', null);
 }
